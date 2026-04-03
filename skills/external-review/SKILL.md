@@ -9,19 +9,23 @@ Run independent reviews using Codex and `claude -p` for perspectives the current
 
 ## Why External Review Matters
 
-Self-evaluation bias is real. The agent that wrote the code reliably overestimates its quality. Separating **Generator** from **Evaluator** produces better outcomes — external review implements that separation using your existing subscriptions.
+Self-evaluation bias is real. The agent that planned the code will tend to validate its own decisions when reviewing it. Bringing in an external model — one with no context of the decisions made — catches things the current session misses.
 
-The key insight: `claude -p` starts a completely fresh context window. It has no memory of the current session, no attachment to decisions already made. That's a genuinely independent perspective from the same model.
+Two complementary perspectives:
+- **Codex** sees implementation quality: code patterns, test coverage gaps, potential bugs
+- **`claude -p`** sees architectural compliance: does the implementation match the spec? Does the design hold up?
+
+**On `claude -p` independence:** A fresh `claude -p` session has no memory of this conversation or the decisions made during implementation. That's genuinely useful. However, it's shaped by the review prompt you give it — so it's "context-fresh" not "problem-fresh." The value is catching drift between spec and implementation, not providing a completely unbiased view.
 
 ## Review Modes
 
-### Mode 1: Codex Review (GPT Pro perspective)
+### Mode 1: Codex Review (implementation perspective)
 
-Best for: implementation quality, code patterns, testing gaps, alternative approaches.
+Best for: code patterns, testing gaps, potential bugs, alternative approaches.
 
-**Targeted review of specific files or concerns:**
 ```bash
-codex exec --sandbox read-only --json -C "$(pwd)" - <<'PROMPT'
+codex exec --sandbox read-only --json --output-last-message /tmp/codex-review.txt \
+  -C "$(pwd)" - <<'PROMPT'
 Review the following files for {specific concern}:
 - {file1}
 - {file2}
@@ -40,7 +44,9 @@ Do NOT suggest new features or scope expansion. Only flag problems.
 PROMPT
 ```
 
-### Mode 2: Claude Fresh Review (independent Claude perspective)
+Read the result: `cat /tmp/codex-review.txt`
+
+### Mode 2: Claude Fresh Review (spec compliance perspective)
 
 Best for: architectural review, spec compliance, design quality, documentation accuracy.
 
@@ -63,40 +69,40 @@ Do NOT suggest features, additions, or scope changes. Only find problems.
 PROMPT
 ```
 
-### Mode 3: Full Multi-Model Review (both perspectives)
+**Note:** `--allowedTools` and `--allowed-tools` are both accepted.
 
-Run Codex and Claude -p in parallel, then synthesize:
+### Mode 3: Full Multi-Model (both perspectives)
 
-1. **Launch both** — Codex for implementation quality, Claude -p for architecture/spec compliance
-2. **Collect results** — parse JSON output from both
-3. **Synthesize** — identify agreements (high-confidence issues), disagreements (need human judgment), unique findings from each
-4. **Report** — unified issue list with source attribution (`External-Codex`, `External-Claude`)
+Run both in parallel, then synthesize:
+
+1. Launch Codex review (Mode 1) and Claude fresh review (Mode 2) concurrently
+2. Read both result files
+3. Identify agreements (high-confidence issues), disagreements (flag for human judgment), unique findings from each
+4. Report unified issue list with source attribution: `External-Codex` or `External-Claude`
 
 ## Running a Review
 
 ### Step 1: Determine Scope
 
-What's being reviewed?
-- **Code review** — implementation quality after a build phase (use Codex Review)
-- **Design/spec review** — feasibility, completeness, consistency (use Claude Fresh)
-- **Pre-release review** — full coverage before shipping (use Full Multi-Model)
-- **Quick sanity check** — fast validation on a specific concern (use Codex Review)
+| Scenario | Mode |
+|----------|------|
+| Post-implementation code quality check | Codex |
+| Spec/design compliance before shipping | Claude Fresh |
+| High-stakes feature, major refactor, or production release | Full Multi-Model |
 
-### Step 2: Prepare the Review Prompt
+### Step 2: Prepare a Self-Contained Prompt
 
-The review prompt must be self-contained. The external model has no conversational context. Include:
-- Exactly what to review (specific files, artifacts, code sections)
+The external model has no conversational context. The review prompt must include:
+- Exactly what to review (specific files or sections)
 - What criteria to evaluate against
-- Issue format to use (severity, location, description)
-- YAGNI enforcement: *"Do NOT suggest features or scope expansion. Only find problems."*
+- Issue format (severity, location, description)
+- **Always include:** *"Do NOT suggest features or scope expansion. Only find problems."*
 
-### Step 3: Execute and Parse
+External models expand scope aggressively when not constrained. Include this line in every review prompt. It's an instruction, not an automatic guardrail — don't omit it.
 
-Run the review command for the chosen mode. Extract issues from the output.
+### Step 3: Act on Findings
 
-### Step 4: Act on Findings
-
-Apply the action matrix:
+Action matrix:
 
 | Severity | Complexity | Action |
 |----------|------------|--------|
@@ -104,27 +110,27 @@ Apply the action matrix:
 | Critical/High | High | Flag to user — needs a decision |
 | Low | Any | Log only, don't fix |
 
-### Step 5: Iterate if Needed
+### Step 4: Iterate if Needed
 
-For thorough reviews, run multiple rounds:
-1. External review identifies issues
+1. External review finds issues
 2. Fix Critical/High issues
-3. Re-run on the fixed code
-4. Stop when no Critical/High issues, or after 3 rounds
+3. Re-run on fixed code
+4. Stop when no Critical/High issues remain, or after 3 rounds
 
-## When to Use Which Mode
+## When to Use External Review
 
-| Scenario | Mode | Why |
-|----------|------|-----|
-| Post-implementation code review | Codex | GPT excels at code pattern analysis |
-| Pre-merge artifact review | Claude Fresh | Architectural/spec compliance |
-| High-stakes feature or major refactor | Full Multi-Model | Maximum coverage, cross-validated |
-| Quick sanity check | Codex | Fastest, targeted read-only review |
+Use `external-review` when:
+- You want a quick second opinion without a full review pipeline
+- You've completed `codex-delegate` for an important task and want validation
+- You want to choose which external perspective to run (Codex only, Claude only, or both)
+
+Use `review-loop` instead when:
+- You want the full automated pipeline (internal iteration → external → verify)
+- You're approaching a major commit, PR, or release
 
 ## Important Notes
 
 - **Both use existing subscriptions** — Codex via GPT Pro, Claude -p via Claude Max. Zero marginal cost.
-- **YAGNI enforcement** — always include "do not suggest features" in review prompts. External models love to expand scope.
-- **Fresh context is the point** — don't pass full conversation history. The value is the independent perspective.
+- **YAGNI enforcement is your responsibility** — always include "do not suggest features" in review prompts. There's no automatic guardrail.
+- **Fresh context is the point** — don't summarize the full conversation history in the prompt. The value of `claude -p` is that it evaluates the artifact independently.
 - **Environment guard** — check for `CODEX_SANDBOX` env var before calling Codex. If set, you're already inside Codex — don't nest.
-- **Claude -p inherits global `~/.claude/CLAUDE.md`** but starts a fresh conversation. Point it at `AGENTS.md` for project context.

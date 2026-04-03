@@ -4,123 +4,124 @@ A multi-model architecture for running Claude Code and Codex as a coordinated te
 
 Most people use Claude and Codex as alternatives. This repo shows how to run them together — each doing what it's actually good at.
 
-## The Pattern
+## The Core Loop: Specify → Implement → Validate
 
-**Claude is the Evaluator.** Planning, spec writing, review, orchestration, commits.
+```
+┌─────────────────────────────────────────────────────────────┐
+│                                                             │
+│   Claude                          Codex                     │
+│   ──────                          ─────                     │
+│                                                             │
+│   1. SPECIFY                                                │
+│   Write a self-contained                                    │
+│   implementation prompt     ──→   Reads AGENTS.md           │
+│   (requirements, acceptance        for project context      │
+│    criteria, constraints)                                   │
+│                                                             │
+│                             ──→   2. IMPLEMENT              │
+│                                   Executes in your          │
+│                                   working directory         │
+│                                                             │
+│   3. VALIDATE               ←──   Returns result            │
+│   git diff, tests,                                          │
+│   acceptance criteria                                       │
+│                                                             │
+│   ✓ Pass → commit                                           │
+│   ✗ Fail → refine prompt, repeat (max 3x)                   │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Claude is the Evaluator.** Planning, spec writing, validation, orchestration, commits.
 
 **Codex is the Generator.** Implementation, code generation, fast execution against a clear spec.
 
-The model that writes the code shouldn't be the only one reviewing it.
-
-```
-Claude (Opus)              Codex (GPT Pro)
-─────────────              ───────────────
-Planning          →→→      Implementation
-Spec writing               Code generation
-Review            ←←←      Results
-Orchestration
-Commits
-```
+The model that wrote the spec shouldn't be the only one validating the result.
 
 ## Three Principles
 
 1. **Generator-Evaluator Separation** — Codex generates, Claude evaluates. Keep the roles distinct.
-2. **AGENTS.md as Shared Context** — Both runtimes read from the same source of truth. No sync problems.
-3. **Artifact-Driven Handoff** — State lives in files, not context windows. Survives resets, reorgs, long gaps.
+2. **AGENTS.md as Shared Context** — Codex reads `AGENTS.md` automatically from your project root. This is your shared source of truth: conventions, constraints, build commands. Both runtimes work from the same foundation.
+3. **Artifact-Driven Handoff** — State lives in files, not context windows. Handoffs survive context resets, long gaps, and model switches.
 
 ## What's in This Repo
 
-### Skills (Claude Code slash commands)
-
-Install in your project's `.claude/skills/` directory:
-
-| Skill | What It Does |
-|-------|-------------|
-| [`codex-delegate`](skills/codex-delegate/SKILL.md) | Delegate implementation tasks to Codex CLI with structured prompt preparation and result review |
-| [`external-review`](skills/external-review/SKILL.md) | Run independent reviews via Codex and/or `claude -p` (fresh context window) |
-| [`review-loop`](skills/review-loop/SKILL.md) | Full autonomous review cycle: internal iterations → external multi-model → verify → report |
-
-### Templates
-
-| File | What It Does |
+| Item | What It Does |
 |------|-------------|
-| [`AGENTS.md`](AGENTS.md) | Template for shared runtime context — read by Codex automatically, imported by Claude |
+| [`skills/codex-delegate`](skills/codex-delegate/SKILL.md) | The core loop: specify → implement → validate |
+| [`skills/external-review`](skills/external-review/SKILL.md) | Multi-model review: Codex or Claude -p for independent perspectives |
+| [`skills/review-loop`](skills/review-loop/SKILL.md) | Full review pipeline: internal iterations → external review → verify → report |
+| [`AGENTS.md`](AGENTS.md) | Template for shared runtime context |
+| [`patterns/claude-codex-handoff.md`](patterns/claude-codex-handoff.md) | Full architecture explanation |
 
-### Architecture
+## When to Use Each Skill
 
-| File | What It Does |
-|------|-------------|
-| [`patterns/claude-codex-handoff.md`](patterns/claude-codex-handoff.md) | Full explanation of the pattern, principles, and flow |
+```
+Daily work on a feature task
+  → /codex-delegate
+    (specify the task, Codex implements, Claude validates, commit)
 
-## Quick Start
+Quick second opinion on an implementation
+  → /external-review
+    (choose: Codex review, Claude fresh review, or both)
 
-### Prerequisites
+Before a PR, release, or significant commit
+  → /review-loop
+    (internal iterations → external multi-model → verify → report)
+```
+
+**The pattern:** `codex-delegate` is your everyday loop. `external-review` and `review-loop` are quality gates you layer on for higher-stakes work. You don't need all three for every task.
+
+## Prerequisites
 
 - [Claude Code](https://claude.ai/code) with Claude Max subscription
 - [Codex CLI](https://github.com/openai/codex) (`npm install -g @openai/codex`) with GPT Pro subscription
 
-### Setup
+## Installation
 
-**1. Clone this repo:**
+### 1. Clone this repo
 
 ```bash
 git clone https://github.com/jessepike/claude-codex-handoff
 ```
 
-**2. Copy skills into your project:**
+### 2. Load as a plugin in Claude Code
 
+**Per session** (try it first):
 ```bash
-mkdir -p /path/to/your-project/.claude/skills
-cp -r claude-codex-handoff/skills/* /path/to/your-project/.claude/skills/
+claude --plugin-dir /path/to/claude-codex-handoff
 ```
 
-Then tell Claude Code where to find them by adding to your project's `.claude/settings.json`:
-
-```json
-{
-  "skillsDirectory": ".claude/skills"
-}
+**Persistent** (once you're ready to keep it):
+```bash
+claude plugin install /path/to/claude-codex-handoff
 ```
 
-Skills become available as `/codex-delegate`, `/external-review`, and `/review-loop` in Claude Code sessions within that project.
+Skills become available as `/codex-delegate`, `/external-review`, and `/review-loop` inside Claude Code.
 
-**3. Set up `AGENTS.md` in your project root:**
+### 3. Set up AGENTS.md in your project
 
+Copy the template and fill it in:
 ```bash
 cp claude-codex-handoff/AGENTS.md /path/to/your-project/AGENTS.md
-# Edit it — fill in your project's context, build commands, constraints
+# Edit it — add your project's context, build commands, conventions, constraints
 ```
 
-**4. Import `AGENTS.md` in your `CLAUDE.md`:**
+Codex reads this file automatically from your project root. No configuration needed.
 
-```markdown
-@AGENTS.md
+### 4. Add project context to your CLAUDE.md
 
-## Claude-Specific
-<!-- Claude-only additions below -->
+In your project's `CLAUDE.md`, add the key details from `AGENTS.md` — build commands, conventions, constraints. Both files serve the same purpose for their respective runtimes; keep them in sync as your project evolves.
+
+## Usage
+
+```
+/codex-delegate    — Specify a task, delegate to Codex, validate the result
+/external-review   — Get a Codex or Claude -p review of specific files/artifacts
+/review-loop       — Full review pipeline before shipping
 ```
 
-### Basic Usage
-
-**Delegate implementation to Codex:**
-```
-/codex-delegate
-```
-Claude will prepare the prompt, call Codex, and review the results.
-
-**Run a multi-model external review:**
-```
-/external-review
-```
-Choose: Codex review, Claude fresh review, or both in parallel.
-
-**Full autonomous review cycle:**
-```
-/review-loop
-```
-Internal iterations → external review → incorporate feedback → verify → report.
-
-## The Cost Model
+## Cost Model
 
 - Codex delegation uses your **GPT Pro subscription** — no additional API cost
 - `claude -p` reviews use your **Claude Max subscription** — no additional API cost
@@ -128,20 +129,22 @@ Internal iterations → external review → incorporate feedback → verify → 
 
 ## Circuit Breakers
 
-Autonomous loops need bounds. Built into the skills:
-- **Per-task:** 3 consecutive Codex failures → stop, flag to user
-- **Internal review:** 2-10 cycles, stop on clean or 3x same issue
-- **External review:** 2-3 rounds until no Critical/High issues remain
+Autonomous loops need bounds. Built into the skills as behavioral guidelines:
+- **Per-task:** 3 consecutive Codex failures → stop, fix inline or escalate
+- **Internal review:** 2-10 cycles, stop when clean or same issue repeats 3×
+- **External review:** up to 3 rounds before escalating to human
+
+These are instructions the agent follows — not automatic enforcement. Track iteration counts explicitly.
 
 ## Going Deeper
 
-The full architecture explanation: [patterns/claude-codex-handoff.md](patterns/claude-codex-handoff.md)
+Full architecture explanation: [patterns/claude-codex-handoff.md](patterns/claude-codex-handoff.md)
 
 The framework that formalizes these patterns at scale: [Agentic Governance Framework](https://agf.jessepike.dev)
 
 ## Contributing
 
-Issues and PRs welcome. The pattern is the thing — if you've found variations or improvements, open a discussion.
+Issues and PRs welcome. The pattern is the thing — if you've found variations, improvements, or corrections, open a discussion.
 
 ## License
 

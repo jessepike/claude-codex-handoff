@@ -36,14 +36,9 @@ Codex generates (implementation). Claude evaluates (architecture, spec complianc
 
 Both runtimes need shared context. The problem: Claude reads `CLAUDE.md`, Codex reads `AGENTS.md`. Different files.
 
-The solution: `AGENTS.md` is an open standard read natively by Codex, Cursor, Copilot, and 20+ tools. `CLAUDE.md` imports it:
+The solution: `AGENTS.md` is an open standard read natively by Codex, Cursor, Copilot, and most AI coding tools. Keep static instructions there — conventions, constraints, build commands. Mirror the key details in your `CLAUDE.md` so Claude has the same foundation.
 
-```markdown
-<!-- In CLAUDE.md -->
-@AGENTS.md
-```
-
-Static instructions (conventions, constraints, build commands) live in `AGENTS.md`. Dynamic state (what's done, what's next) lives in shared files (`status.md`, task lists, decision logs) that both runtimes can read and write. No sync problems — state lives in files, not model memory.
+Dynamic state (what's done, what's next, what decisions were made) lives in shared files both runtimes can read: status files, task lists, decision logs. No sync problems — state lives in files, not model memory.
 
 ### 3. Artifact-Driven Handoff
 
