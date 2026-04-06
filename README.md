@@ -74,8 +74,8 @@ Before a PR, release, or significant commit
 
 ## Prerequisites
 
-- [Claude Code](https://claude.ai/code) with Claude Max subscription
-- [Codex CLI](https://github.com/openai/codex) (`npm install -g @openai/codex`) with GPT Pro subscription
+- [Claude Code](https://claude.ai/code) 
+- [Codex CLI](https://github.com/openai/codex)
 
 ## Installation
 
@@ -123,9 +123,7 @@ In your project's `CLAUDE.md`, add the key details from `AGENTS.md` — build co
 
 ## Cost Model
 
-- Codex delegation uses your **GPT Pro subscription** — no additional API cost
-- `claude -p` reviews use your **Claude Max subscription** — no additional API cost
-- External reviews are effectively free once you have both subscriptions
+- Use subscriptions or API
 
 ## Circuit Breakers
 
