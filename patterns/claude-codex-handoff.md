@@ -4,9 +4,9 @@ A multi-model architecture for running Claude and Codex as a coordinated team �
 
 ## The Core Problem
 
-Most people run Claude and Codex as alternatives. You ask Claude to write code, or you ask Codex to write code. The result is one model's perspective, one model's blind spots.
+Most people run Claude and Codex as alternatives. You ask Claude to write code, or you ask Codex to write code. 
 
-The better approach: give each model the role it's actually good at, and use the separation deliberately.
+The better approach: give each model the role it's actually good at, and use the separation deliberately. I find Claude Opus 4.6 superior as an ideating, planning, and specing model where Codex 5.4 excels at following instructions and doing so fast and efficiently.
 
 ## The Generator-Evaluator Pattern
 
@@ -20,11 +20,11 @@ Orchestration              Execution
 Commits
 ```
 
-**Claude is the Evaluator.** Strong at architectural reasoning, spec compliance, review, orchestration. Weak at speed and volume of code generation.
+**Claude is the Evaluator.** Strong at architectural reasoning, spec compliance, review, orchestration. Less strong at speed and volume of code generation.
 
 **Codex is the Generator.** Fast at implementation given a clear spec. Reads `AGENTS.md` natively for project context. Runs with workspace-write sandbox autonomously.
 
-The model that writes the code shouldn't be the only one reviewing it.
+This approach follows good patterns; the model that writes the code shouldn't be the only one reviewing it.
 
 ## The Three Principles
 
@@ -36,9 +36,9 @@ Codex generates (implementation). Claude evaluates (architecture, spec complianc
 
 Both runtimes need shared context. The problem: Claude reads `CLAUDE.md`, Codex reads `AGENTS.md`. Different files.
 
-The solution: `AGENTS.md` is an open standard read natively by Codex, Cursor, Copilot, and most AI coding tools. Keep static instructions there — conventions, constraints, build commands. Mirror the key details in your `CLAUDE.md` so Claude has the same foundation.
+The solution: `AGENTS.md` is an open standard read natively by Codex, Cursor, Copilot, and most AI coding tools. Keep static instructions there — conventions, constraints, build commands. Mirror the key details in your `CLAUDE.md` so Claude has the same foundation. Requires effort to ensure that your agent harnesses (claude.md, agents.md, rules, skills, tools, agents, etc.) are kept in alignent. In this case I use agents.md as the cannonical source, not everything is repeated in claude.md, but points to agents.md.
 
-Dynamic state (what's done, what's next, what decisions were made) lives in shared files both runtimes can read: status files, task lists, decision logs. No sync problems — state lives in files, not model memory.
+Dynamic state (what's done, what's next, what decisions were made) lives in shared files both runtimes can read: status files, task lists, decision logs. No sync problems — state lives in files, not model memory. 
 
 ### 3. Artifact-Driven Handoff
 
@@ -128,12 +128,6 @@ Co-Authored-By: Codex <noreply@openai.com>"
 Not a plugin. Not a tool. A pattern — principles and practices that work with the tools you already have. The specific runtime invocations are examples, not requirements.
 
 The three skills in this repo (`codex-delegate`, `external-review`, `review-loop`) are Claude Code skills that implement these patterns as slash commands. Use them as-is or adapt them to your workflow.
-
-## Cost Model
-
-- Codex delegation uses your **GPT Pro subscription** — zero additional API cost
-- `claude -p` reviews use your **Claude Max subscription** — zero additional API cost
-- External reviews are genuinely free once you have both subscriptions
 
 ## Relationship to the Agentic Governance Framework
 
