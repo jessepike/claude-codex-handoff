@@ -90,27 +90,6 @@ Claude either commits or prepares a follow-up prompt.
 
 3 consecutive delegation failures for the same task → stop. Fix inline or escalate to the user. Don't let autonomous loops iterate endlessly on a broken approach.
 
-## The Review Pattern
-
-At milestones (before committing, before shipping), run parallel external review:
-
-```
-Codex review (read-only)     Claude -p (fresh context)
-────────────────────────     ────────────────────────
-Implementation quality   +   Architectural compliance
-Code patterns                Spec adherence
-Testing gaps                 Design consistency
-Alternative approaches       Documentation accuracy
-         ↓                            ↓
-              Synthesize findings
-              Apply action matrix
-              Fix Critical/High issues
-```
-
-**The `claude -p` trick:** Starting a fresh `claude -p` session gives you a genuinely independent perspective — no memory of decisions made, no attachment to the current implementation. It catches drift between what you specified and what got built.
-
-**YAGNI enforcement:** Every review prompt includes: *"Do NOT suggest features or scope expansion. Only find problems."* External models love to expand scope. Constrain them explicitly.
-
 ## Commit Attribution
 
 When Codex implements and Claude reviews/commits:
@@ -127,12 +106,10 @@ Co-Authored-By: Codex <noreply@openai.com>"
 
 Not a plugin. Not a tool. A pattern — principles and practices that work with the tools you already have. The specific runtime invocations are examples, not requirements.
 
-The three skills in this repo (`codex-delegate`, `external-review`, `review-loop`) are Claude Code skills that implement these patterns as slash commands. Use them as-is or adapt them to your workflow.
+The `codex-delegate` skill in this repo implements this pattern as a Claude Code slash command. Use it as-is or adapt it to your workflow.
 
 ## Relationship to the Agentic Governance Framework
 
-This pattern is what an agent harness looks like in practice:
-- `AGENTS.md` = per-agent constraints and capabilities (Tier 1 governance)
-- The review loop = cross-model quality gates (Tier 2 governance)
+This pattern is what an agent harness looks like in practice — `AGENTS.md` defines per-agent constraints and capabilities, and the validate loop enforces spec compliance before anything gets committed.
 
 The [Agentic Governance Framework](https://agf.jessepike.dev) formalizes these patterns into a reference architecture for governing agentic AI systems at scale.

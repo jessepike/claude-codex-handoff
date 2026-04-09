@@ -1,8 +1,8 @@
 # Claude↔Codex Handoff Pattern
 
-A multi-model architecture for running Claude Code and Codex as a coordinated team.
+A Claude Code plugin for running Claude and Codex as a coordinated team — each doing what it's actually good at.
 
-Most people use Claude and Codex as alternatives. This repo shows how to run them together — each doing what it's actually good at.
+Most people use Claude and Codex as alternatives. This is how to run them together.
 
 ## The Core Loop: Specify → Implement → Validate
 
@@ -32,52 +32,33 @@ Most people use Claude and Codex as alternatives. This repo shows how to run the
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**Claude is the Evaluator.** Planning, spec writing, validation, orchestration, commits.
+**Claude specifies and validates.** Planning, spec writing, validation, orchestration, commits.
 
-**Codex is the Generator.** Implementation, code generation, fast execution against a clear spec.
+**Codex implements.** Fast code generation against a clear spec, with full project context from `AGENTS.md`.
 
 The model that wrote the spec shouldn't be the only one validating the result.
 
 ## Three Principles
 
 1. **Generator-Evaluator Separation** — Codex generates, Claude evaluates. Keep the roles distinct.
-2. **AGENTS.md as Shared Context** — Codex reads `AGENTS.md` automatically from your project root. This is your shared source of truth: conventions, constraints, build commands. Both runtimes work from the same foundation.
-3. **Artifact-Driven Handoff** — State lives in files, not context windows. Handoffs survive context resets, long gaps, and model switches.
+2. **AGENTS.md as Shared Context** — Codex reads `AGENTS.md` automatically from your project root. Claude imports it in `CLAUDE.md`. Both runtimes work from the same foundation — conventions, constraints, build commands.
+3. **Artifact-Driven Handoff** — State lives in files, not context windows. `status.md` tracks active work. `BACKLOG.md` tracks what's next. `AGENTS.md` Handoff Notes carry per-phase state. Handoffs survive context resets, long gaps, and model switches.
 
 ## What's in This Repo
 
 | Item | What It Does |
 |------|-------------|
 | [`skills/codex-delegate`](skills/codex-delegate/SKILL.md) | The core loop: specify → implement → validate |
-| [`skills/external-review`](skills/external-review/SKILL.md) | Multi-model review: Codex or Claude -p for independent perspectives |
-| [`skills/review-loop`](skills/review-loop/SKILL.md) | Full review pipeline: internal iterations → external review → verify → report |
+| [`CLAUDE.md`](CLAUDE.md) | Claude's operating instructions — imports AGENTS.md, defines the workflow |
 | [`AGENTS.md`](AGENTS.md) | Template for shared runtime context |
 | [`patterns/claude-codex-handoff.md`](patterns/claude-codex-handoff.md) | Full architecture explanation |
 
-## When to Use Each Skill
-
-```
-Daily work on a feature task
-  → /codex-delegate
-    (specify the task, Codex implements, Claude validates, commit)
-
-Quick second opinion on an implementation
-  → /external-review
-    (choose: Codex review, Claude fresh review, or both)
-
-Before a PR, release, or significant commit
-  → /review-loop
-    (internal iterations → external multi-model → verify → report)
-```
-
-**The pattern:** `codex-delegate` is your everyday loop. `external-review` and `review-loop` are quality gates you layer on for higher-stakes work. You don't need all three for every task.
-
 ## Prerequisites
 
-- [Claude Code](https://claude.ai/code) 
-- [Codex CLI](https://github.com/openai/codex)
+- [Claude Code](https://claude.ai/code) with Claude Max subscription
+- [Codex CLI](https://github.com/openai/codex) (`npm install -g @openai/codex`) with GPT Pro subscription
 
-## Installation
+## Setup
 
 ### 1. Clone this repo
 
@@ -85,7 +66,7 @@ Before a PR, release, or significant commit
 git clone https://github.com/jessepike/claude-codex-handoff
 ```
 
-### 2. Load as a plugin in Claude Code
+### 2. Install the plugin in Claude Code
 
 **Per session** (try it first):
 ```bash
@@ -97,42 +78,44 @@ claude --plugin-dir /path/to/claude-codex-handoff
 claude plugin install /path/to/claude-codex-handoff
 ```
 
-Skills become available as `/codex-delegate`, `/external-review`, and `/review-loop` inside Claude Code.
+This makes `/codex-delegate` available as a slash command inside Claude Code.
 
-### 3. Set up AGENTS.md in your project
+### 3. Set up your project
 
-Copy the template and fill it in:
+Copy `AGENTS.md` and `CLAUDE.md` into your project root and fill them in:
+
 ```bash
 cp claude-codex-handoff/AGENTS.md /path/to/your-project/AGENTS.md
-# Edit it — add your project's context, build commands, conventions, constraints
+cp claude-codex-handoff/CLAUDE.md /path/to/your-project/CLAUDE.md
 ```
 
-Codex reads this file automatically from your project root. No configuration needed.
+- **`AGENTS.md`** — fill in your project's context, conventions, build commands, constraints. Codex reads this automatically. Claude imports it via `@AGENTS.md` in `CLAUDE.md`.
+- **`CLAUDE.md`** — already wired to import `AGENTS.md`. Add any project-specific instructions for Claude on top.
 
-### 4. Add project context to your CLAUDE.md
+Create shared state files:
 
-In your project's `CLAUDE.md`, add the key details from `AGENTS.md` — build commands, conventions, constraints. Both files serve the same purpose for their respective runtimes; keep them in sync as your project evolves.
+```bash
+touch status.md BACKLOG.md
+```
+
+Both runtimes read these to track active work and what's next.
 
 ## Usage
 
 ```
 /codex-delegate    — Specify a task, delegate to Codex, validate the result
-/external-review   — Get a Codex or Claude -p review of specific files/artifacts
-/review-loop       — Full review pipeline before shipping
 ```
+
+## Circuit Breaker
+
+3 consecutive Codex failures on the same task → stop. Fix inline or escalate to human.
+
+This is a behavioral guideline built into the skill — not automatic enforcement. Track iteration counts explicitly.
 
 ## Cost Model
 
-- Use subscriptions or API
-
-## Circuit Breakers
-
-Autonomous loops need bounds. Built into the skills as behavioral guidelines:
-- **Per-task:** 3 consecutive Codex failures → stop, fix inline or escalate
-- **Internal review:** 2-10 cycles, stop when clean or same issue repeats 3×
-- **External review:** up to 3 rounds before escalating to human
-
-These are instructions the agent follows — not automatic enforcement. Track iteration counts explicitly.
+- Codex runs against your **GPT Pro subscription** — no additional API cost
+- Claude runs against your **Claude Max subscription** — no additional API cost
 
 ## Going Deeper
 
@@ -142,7 +125,7 @@ The framework that formalizes these patterns at scale: [Agentic Governance Frame
 
 ## Contributing
 
-Issues and PRs welcome. The pattern is the thing — if you've found variations, improvements, or corrections, open a discussion.
+Issues and PRs welcome. If you've found variations, improvements, or corrections to the pattern, open a discussion.
 
 ## License
 

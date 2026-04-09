@@ -1,4 +1,4 @@
 {
   "name": "claude-codex-handoff",
-  "description": "Generator-Evaluator pattern for Claude + Codex: codex-delegate, external-review, review-loop"
+  "description": "The Claude↔Codex handoff pattern: specify with Claude, implement with Codex, validate with Claude"
 }
