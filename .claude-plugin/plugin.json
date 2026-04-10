@@ -1,4 +1,8 @@
 {
   "name": "claude-codex-handoff",
-  "description": "The Claude↔Codex handoff pattern: specify with Claude, implement with Codex, validate with Claude"
+  "description": "The Claude↔Codex handoff pattern: specify with Claude, implement with Codex, validate with Claude",
+  "version": "1.0.0",
+  "author": {
+    "name": "Jesse Pike"
+  }
 }

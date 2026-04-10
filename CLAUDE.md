@@ -2,6 +2,8 @@
 
 # Claude Operating Instructions
 
+> **Template:** This is a working example. Copy this file to your project root and adapt the sections below to your project's conventions and workflow.
+
 You are working in a Claude↔Codex handoff workflow.
 
 ## Your Role

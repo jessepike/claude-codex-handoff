@@ -36,7 +36,7 @@ Codex generates (implementation). Claude evaluates (architecture, spec complianc
 
 Both runtimes need shared context. The problem: Claude reads `CLAUDE.md`, Codex reads `AGENTS.md`. Different files.
 
-The solution: `AGENTS.md` is an open standard read natively by Codex, Cursor, Copilot, and most AI coding tools. Keep static instructions there — conventions, constraints, build commands. Mirror the key details in your `CLAUDE.md` so Claude has the same foundation. Requires effort to ensure that your agent harnesses (claude.md, agents.md, rules, skills, tools, agents, etc.) are kept in alignent. In this case I use agents.md as the cannonical source, not everything is repeated in claude.md, but points to agents.md.
+The solution: `AGENTS.md` is an open standard read natively by Codex, Cursor, Copilot, and most AI coding tools. Keep static instructions there — conventions, constraints, build commands. Mirror the key details in your `CLAUDE.md` so Claude has the same foundation. Requires effort to ensure that your agent harnesses (claude.md, agents.md, rules, skills, tools, agents, etc.) are kept in alignment. In this case I use agents.md as the canonical source, not everything is repeated in claude.md, but points to agents.md.
 
 Dynamic state (what's done, what's next, what decisions were made) lives in shared files both runtimes can read: status files, task lists, decision logs. No sync problems — state lives in files, not model memory. 
 
@@ -104,9 +104,7 @@ Co-Authored-By: Codex <noreply@openai.com>"
 
 ## What This Isn't
 
-Not a plugin. Not a tool. A pattern — principles and practices that work with the tools you already have. The specific runtime invocations are examples, not requirements.
-
-The `codex-delegate` skill in this repo implements this pattern as a Claude Code slash command. Use it as-is or adapt it to your workflow.
+The pattern itself isn't tied to any specific tool — the `codex-delegate` skill in this repo is one implementation. The principles and practices work with the tools you already have. The specific runtime invocations are examples, not requirements.
 
 ## Relationship to the Agentic Governance Framework
 
